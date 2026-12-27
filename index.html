@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberChef Lite — Data Swiss Army Knife</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="operations.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">🍳</div>
+      <div>
+        <h1>CyberChef <span class="badge">Lite</span></h1>
+        <p class="subtitle">Offline data encoding, hashing, parsing &amp; transformation workbench</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-sample" class="btn btn-ghost" title="Load a sample recipe &amp; input">Sample</button>
+      <button id="btn-share" class="btn btn-ghost" title="Copy shareable URL with current recipe &amp; input">Share URL</button>
+      <button id="btn-export-recipe" class="btn btn-ghost" title="Export recipe as JSON">Export Recipe</button>
+      <button id="btn-import-recipe" class="btn btn-ghost" title="Import recipe from JSON">Import Recipe</button>
+      <button id="btn-theme" class="btn btn-ghost" title="Toggle dark/light theme">☀️ Light</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Pane 1: Operations -->
+    <section class="pane pane-operations" aria-label="Operations">
+      <div class="pane-header">
+        <h2>Operations</h2>
+        <span id="ops-count" class="pill">0</span>
+      </div>
+      <div class="search-box">
+        <input
+          id="ops-search"
+          type="search"
+          placeholder="Search operations (e.g. base64, sha, jwt, xor)..."
+          autocomplete="off"
+        />
+      </div>
+      <div id="ops-list" class="pane-body ops-list"></div>
+    </section>
+
+    <!-- Pane 2: Recipe -->
+    <section class="pane pane-recipe" aria-label="Recipe">
+      <div class="pane-header">
+        <h2>Recipe</h2>
+        <div class="pane-tools">
+          <span id="recipe-count" class="pill">0 steps</span>
+          <button id="btn-clear-recipe" class="btn btn-icon" title="Clear recipe">Clear</button>
+        </div>
+      </div>
+
+      <div id="recipe-dropzone" class="pane-body recipe-list" data-empty="true">
+        <div class="empty-state" id="recipe-empty">
+          <div class="empty-icon">⚗️</div>
+          <p><strong>No operations in recipe</strong></p>
+          <p>Click or drag operations from the left panel to chain transformations.</p>
+        </div>
+      </div>
+
+      <div class="recipe-footer">
+        <button id="btn-bake" class="btn btn-primary" title="Run recipe (Ctrl/Cmd + Enter)">
+          ▶ Bake
+        </button>
+        <label class="toggle-label" title="Automatically bake when input or recipe changes">
+          <input type="checkbox" id="chk-autobake" checked />
+          <span>Auto Bake</span>
+        </label>
+        <button id="btn-step" class="btn btn-ghost btn-sm" title="Step through recipe one operation at a time">
+          Step
+        </button>
+      </div>
+    </section>
+
+    <!-- Pane 3 & 4: Input & Output stacked -->
+    <section class="pane-io">
+      <!-- Input -->
+      <div class="pane pane-input" aria-label="Input">
+        <div class="pane-header">
+          <h2>Input</h2>
+          <div class="pane-tools">
+            <span id="input-stats" class="stats">0 chars · 0 bytes · 0 lines</span>
+            <label class="btn btn-icon file-btn" title="Load text file into Input">
+              Open File
+              <input id="file-input" type="file" hidden />
+            </label>
+            <button id="btn-clear-input" class="btn btn-icon" title="Clear input">Clear</button>
+          </div>
+        </div>
+        <div class="io-wrap" id="input-dropzone">
+          <textarea
+            id="input-text"
+            spellcheck="false"
+            placeholder="Type, paste, or drop a file here..."
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Output -->
+      <div class="pane pane-output" aria-label="Output">
+        <div class="pane-header">
+          <div class="output-title-group">
+            <h2>Output</h2>
+            <span id="bake-time" class="pill pill-muted">0 ms</span>
+          </div>
+          <div class="pane-tools">
+            <span id="output-stats" class="stats">0 chars · 0 bytes · 0 lines</span>
+            <button id="btn-to-input" class="btn btn-icon" title="Replace Input with Output">↑ To Input</button>
+            <button id="btn-copy-output" class="btn btn-icon" title="Copy output to clipboard">Copy</button>
+            <button id="btn-save-output" class="btn btn-icon" title="Download output as file">Save</button>
+          </div>
+        </div>
+
+        <div id="magic-bar" class="magic-bar hidden" aria-live="polite">
+          <span class="magic-label">✨ Magic:</span>
+          <div id="magic-suggestions" class="magic-suggestions"></div>
+        </div>
+
+        <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+        <div class="io-wrap">
+          <textarea
+            id="output-text"
+            readonly
+            spellcheck="false"
+            placeholder="Baked output will appear here..."
+          ></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal for Import / Export Recipe -->
+  <dialog id="recipe-modal" class="modal">
+    <form method="dialog" class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Recipe JSON</h3>
+        <button class="btn btn-icon" value="cancel" aria-label="Close">✕</button>
+      </div>
+      <textarea id="modal-json" rows="12" spellcheck="false"></textarea>
+      <div id="modal-error" class="modal-error hidden"></div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" value="cancel">Cancel</button>
+        <button id="modal-confirm" class="btn btn-primary" value="confirm">Apply</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+</body>
+</html>
